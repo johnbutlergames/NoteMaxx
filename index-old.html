@@ -1,0 +1,225 @@
+<!DOCTYPE HTML>
+<html>
+
+<body>
+    <canvas id="canvas"></canvas>
+    <script src="https://johnbutlergames.com/game-setup.js"></script>
+    <script>
+        var title = "Note Generator";
+        var dimensions = { width: 1000, height: 1000 };
+        var images = {
+            "treble": "images/treble.png",
+            "bass": "images/bass.png"
+        };
+        var audios = {};
+
+        initialize();
+        Loading.loaded = true;
+        Loading.intro = 0;
+        window.setInterval(update, 10);
+
+        var speed = 200;
+        var speeds = [200, 250, 300, 400, 500, 600, 750, 1000, 100, 150];
+        var speedID = 0;
+
+        function main() {
+            ctx.save();
+            ctx.scale(2, 2);
+            ctx.translate(0, -140);
+
+            ctx.save();
+            ctx.translate(0, 250);
+            drawTrebleStaff();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(0, 450);
+            drawBassStaff();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(200, 250);
+            drawNoteOnTreble({ length: 2, value: note1 });
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(200, 450);
+            drawNoteOnBass({ length: 2, value: note2 });
+            ctx.restore();
+
+            ctx.restore();
+
+            ctx.fillStyle = "black";
+            ctx.font = "bold 80px Arial";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "center";
+            ctx.fillText("Speed: " + speed, 500, 950);
+
+            time++;
+            if (time >= speed) {
+                time = 0;
+                generateNotes();
+            }
+
+            if (Mouse.click) {
+                speedID++;
+                speedID %= speeds.length;
+                speed = speeds[speedID];
+            }
+        }
+
+        var note1 = "A5";
+        var note2 = "A4";
+
+        function generateNotes() {
+            note1 = ["C4", "D4", "E4", "F4", "G4", "A5", "B5", "C5", "D5", "E5", "F5", "G5", "A6"][Math.floor(Math.random() * 13)];
+            note2 = ["E3", "F3", "G3", "A4", "B4", "C4", "D4", "E4", "F4", "G4", "A5", "B5", "C5"][Math.floor(Math.random() * 13)];
+            if (Math.random() < 1 / 3) {
+                note1 = note1[0] + "b" + note1[1];
+            } else if (Math.random() < 1 / 2) {
+                note1 = note1[0] + "#" + note1[1];
+            }
+            if (Math.random() < 1 / 3) {
+                note2 = note2[0] + "b" + note2[1];
+            } else if (Math.random() < 1 / 2) {
+                note2 = note2[0] + "#" + note2[1];
+            }
+        }
+
+        function drawTrebleStaff() {
+            ctx.drawImage(images.treble, 20, -20, 50, 130);
+            drawStaff();
+        }
+
+        function drawBassStaff() {
+            ctx.drawImage(images.bass, 15, 0, 55, 60);
+            drawStaff();
+        }
+
+        function drawStaff() {
+            for (var n = 0; n < 5; n++) {
+                ctx.strokeStyle = "black";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, n * 20);
+                ctx.lineTo(1000, n * 20);
+                ctx.stroke();
+            }
+        }
+
+        function drawNoteOnTreble(note) {
+            var id = convertNoteToId(note.value);
+            var octave = getOctaveFromId(id);
+            var letterIndex = "ABCDEFG".indexOf(note.value[0]);
+            var onStaff = false;
+            var a4position = 5 * 10 * 8 + 0 * 10;
+            ctx.save();
+            ctx.translate(0, a4position - octave * 10 * 7 - letterIndex * 10);
+            drawNote(note);
+            //if (!onStaff) drawLedgerLines(0, 2);
+            ctx.restore();
+        }
+
+        function drawNoteOnBass(note) {
+            var id = convertNoteToId(note.value);
+            var octave = getOctaveFromId(id);
+            var letterIndex = "ABCDEFG".indexOf(note.value[0]);
+            var onStaff = false;
+            var a4position = 4 * 10 * 8 + 3 * 10;
+            ctx.save();
+            ctx.translate(0, a4position - octave * 10 * 7 - letterIndex * 10);
+            drawNote(note);
+            //if (!onStaff) drawLedgerLines(0, 2);
+            ctx.restore();
+        }
+
+        function convertNoteToId(note) {
+            var letters = "A*BC*D*EF*G*";
+            var letter = note[0];
+            var octave = Number(note[note.length - 1]);
+            var sharp = note[1] == "#" ? 1 : 0;
+            var flat = note[1] == "b" ? -1 : 0;
+            return (octave - 1) * 12 + letters.indexOf(letter) + sharp + flat;
+        }
+
+        function getOctaveFromId(id) {
+            return Math.floor(id / 12) + 1;
+        }
+
+        function drawNote(note) {
+            drawNoteBody(note);
+            drawNoteLine(note);
+            drawSharpOrFlat(note);
+        }
+
+        function drawNoteLine(note) {
+            if (note.length > 2) return;
+            ctx.strokeStyle = "black";
+            ctx.lineCap = "round";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(9, -2);
+            ctx.lineTo(9, -50);
+            ctx.stroke();
+        }
+
+        function drawNoteBody(note) {
+            if (note.length < 2) {
+                ctx.fillStyle = "black";
+                ctx.save();
+                ctx.transform(1, -0.3, 0, 1, 0, 0);
+                ctx.beginPath();
+                ctx.arc(0, 0, 9, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.restore();
+            } else {
+                ctx.strokeStyle = "black";
+                ctx.lineWidth = 2;
+                ctx.save();
+                ctx.transform(1, -0.3, 0, 1, 0, 0);
+                ctx.beginPath();
+                ctx.arc(0, 0, 9, 0, 2 * Math.PI);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawSharpOrFlat(note) {
+            if (note.value.includes("#")) drawSharp(note);
+            if (note.value.includes("b")) drawFlat(note);
+        }
+
+        function drawSharp(note) {
+            ctx.fillStyle = "black";
+            ctx.font = "bold 25px Arial";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "right";
+            ctx.fillText("#", -13, 0);
+        }
+
+        function drawFlat(note) {
+            ctx.fillStyle = "black";
+            ctx.font = "bold 25px Arial";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "right";
+            ctx.fillText("b", -13, 0);
+        }
+
+        function drawLedgerLines(start, end) {
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = 1;
+            for (var n = start * 20; n <= end * 20; n += 20) {
+                ctx.beginPath();
+                ctx.moveTo(-20, n);
+                ctx.lineTo(20, n);
+                ctx.stroke();
+            }
+        }
+
+        var time = 0;
+        var notes = [];
+        var timeSignature = [4, 4];
+    </script>
+</body>
+
+</html>
